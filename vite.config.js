@@ -9,6 +9,9 @@ export default defineConfig({
   ],
   server: {
     port: 3005,
-    open: true
+    open: true,
+    proxy: {
+      '/api': 'http://localhost:5000'
+    }
   }
 });

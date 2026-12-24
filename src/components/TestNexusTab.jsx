@@ -33,7 +33,7 @@ export default function TestNexusTab({ state, updateState }) {
     // Test 1: Local Server API Check
     let serverPassed = false;
     try {
-      const res = await fetch('http://localhost:5000/api/health', { signal: AbortSignal.timeout(2000) });
+      const res = await fetch('/api/health', { signal: AbortSignal.timeout(2000) });
       if (res.ok) serverPassed = true;
     } catch (e) {
       serverPassed = false;
