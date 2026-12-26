@@ -137,7 +137,7 @@ export default function SocialEngineTab({ state, updateState, viewOnly = false, 
       </HelpBubble>
 
       {/* Grid: Generator on Left, Live Phone Viewport on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         {/* Left 7 Cols: Post Creator & Queue */}
         <div className="lg:col-span-7 space-y-6">
@@ -282,16 +282,22 @@ export default function SocialEngineTab({ state, updateState, viewOnly = false, 
           message="Before anything goes public, we inspect framing, captions, and safe zones inside this realistic phone frame so text and UI icons never cover your product."
           position="top"
           align="right"
-          className="lg:col-span-5"
+          className="lg:col-span-5 lg:sticky lg:top-[168px] w-full"
         >
-        <div className="flex flex-col items-center">
+        <div className="glass-panel p-5 flex flex-col items-center w-full">
           
-          <div className="text-xs text-slate-400 mb-2 font-semibold">
-            Live Viewport Simulation: <span className="text-pink-400 uppercase">{selectedPost?.platform || activePlatform}</span>
+          <div className="w-full flex flex-col gap-1 mb-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h4 className="font-heading font-bold text-white text-sm">Live Viewport Simulation</h4>
+              <span className="badge badge-rose text-[10px] font-mono uppercase shrink-0">
+                {selectedPost?.platform || activePlatform}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400">Previewing mobile safe zones &amp; captions</p>
           </div>
 
           {/* Smartphone Bezel */}
-          <div className="w-[310px] h-[610px] bg-slate-950 rounded-[44px] border-[6px] border-slate-800 shadow-2xl relative overflow-hidden flex flex-col justify-between">
+          <div className="w-full max-w-[290px] aspect-[9/17] max-h-[540px] bg-slate-950 rounded-[40px] border-[6px] border-slate-800 shadow-2xl relative overflow-hidden flex flex-col justify-between mx-auto">
             
             {/* Phone Notch / Dynamic Island */}
             <div className="absolute top-2 left-1/2 -translate-x-1/2 w-24 h-4 bg-black rounded-full z-30"></div>

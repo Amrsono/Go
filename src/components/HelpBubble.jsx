@@ -22,7 +22,7 @@ export default function HelpBubble({
   const [open, setOpen] = useState(false);
 
   if (!enabled) {
-    return <>{children}</>;
+    return className ? <div className={className}>{children}</div> : <>{children}</>;
   }
 
   // Bubble placement classes
