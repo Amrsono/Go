@@ -14,9 +14,11 @@ import {
   Trash2,
   Globe,
   EyeOff,
-  ArrowLeft
+  ArrowLeft,
+  GitBranch,
+  ExternalLink
 } from 'lucide-react';
-import { buildProjectShareUrl } from '../services/launchStore';
+import { buildProjectShareUrl, normalizeExternalUrl } from '../services/launchStore';
 
 export default function SettingsTab({
   mode = 'project', // 'global' | 'project'
@@ -82,10 +84,26 @@ export default function SettingsTab({
         ...prev,
         status: projectMeta.status,
         showInShowcase: projectMeta.showInShowcase,
-        product: { ...prev.product, ...productDetails, status: projectMeta.status },
+        product: {
+          ...prev.product,
+          ...productDetails,
+          githubUrl: normalizeExternalUrl(productDetails.githubUrl),
+          liveUrl: normalizeExternalUrl(productDetails.liveUrl),
+          status: projectMeta.status
+        },
         tdm: {
           ...prev.tdm,
           currentPhase: projectMeta.currentPhase,
+          phases: (() => {
+            const order = ['funnel', 'analysing', 'implementing', 'testing', 'launch'];
+            const targetIdx = order.indexOf(projectMeta.currentPhase);
+            return (prev.tdm?.phases || []).map((ph) => {
+              const idx = order.indexOf(ph.id);
+              if (idx < targetIdx) return { ...ph, status: 'Completed', progress: 100 };
+              if (idx === targetIdx) return { ...ph, status: 'In Progress', progress: Math.max(ph.progress || 0, 20) };
+              return { ...ph, status: 'Planned', progress: 0 };
+            });
+          })(),
           finances: {
             ...prev.tdm.finances,
             totalBudget: Number(projectMeta.totalBudget) || 0,
@@ -479,6 +497,58 @@ export default function SettingsTab({
                   value={productDetails.tagline || ''}
                   onChange={(e) => setProductDetails({ ...productDetails, tagline: e.target.value })}
                 />
+              </div>
+              <div>
+                <label className="text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
+                  <GitBranch className="w-3.5 h-3.5 text-slate-300" />
+                  GitHub Repo Link
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    className="glass-input text-xs font-mono flex-1"
+                    placeholder="https://github.com/user/repo"
+                    value={productDetails.githubUrl || ''}
+                    onChange={(e) => setProductDetails({ ...productDetails, githubUrl: e.target.value })}
+                  />
+                  {normalizeExternalUrl(productDetails.githubUrl) && (
+                    <a
+                      href={normalizeExternalUrl(productDetails.githubUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary text-xs px-2.5 py-2 shrink-0"
+                      title="Open GitHub repo"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
+              <div>
+                <label className="text-slate-400 mb-1 font-semibold flex items-center gap-1.5">
+                  <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+                  Live Web Link
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    className="glass-input text-xs font-mono flex-1"
+                    placeholder="https://your-app.vercel.app"
+                    value={productDetails.liveUrl || ''}
+                    onChange={(e) => setProductDetails({ ...productDetails, liveUrl: e.target.value })}
+                  />
+                  {normalizeExternalUrl(productDetails.liveUrl) && (
+                    <a
+                      href={normalizeExternalUrl(productDetails.liveUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary text-xs px-2.5 py-2 shrink-0"
+                      title="Open live site"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
               </div>
               <div className="md:col-span-2">
                 <label className="text-slate-400 block mb-1 font-semibold">Description &amp; Positioning</label>

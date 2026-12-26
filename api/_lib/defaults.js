@@ -8,6 +8,14 @@ function dateTimeOffset(days) {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 16);
 }
 
+function normalizeUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+/.test(trimmed)) return `https://${trimmed}`;
+  return '';
+}
+
 export const defaultGlobalSettings = {
   theme: 'dark',
   accentColor: 'indigo',
@@ -50,7 +58,9 @@ export function createProjectTemplate(overrides = {}) {
       currency: overrides.currency || 'USD',
       logo: overrides.logo || '/logo.jpeg',
       status: overrides.status || 'Active',
-      owner: overrides.owner || 'Launch Lead'
+      owner: overrides.owner || 'Launch Lead',
+      githubUrl: normalizeUrl(overrides.githubUrl),
+      liveUrl: normalizeUrl(overrides.liveUrl)
     },
     tdm: overrides.tdm || {
       currentPhase: phase,

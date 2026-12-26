@@ -48,6 +48,8 @@ export default async function handler(req, res) {
             currentPhase: body.currentPhase,
             status: body.status || 'Active',
             owner: body.owner,
+            githubUrl: body.githubUrl,
+            liveUrl: body.liveUrl,
             currency: body.currency || 'USD',
             showInShowcase: Boolean(body.showInShowcase)
           });

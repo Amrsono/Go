@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Plus, X, Rocket, Calendar, DollarSign, User, Layers, Eye } from 'lucide-react';
+import { Plus, X, Rocket, Calendar, DollarSign, User, Layers, Eye, GitBranch, ExternalLink } from 'lucide-react';
+import { normalizeExternalUrl } from '../services/launchStore';
 
 export default function NewProjectModal({ isOpen, onClose, onCreate }) {
   const defaultDate = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -9,6 +10,8 @@ export default function NewProjectModal({ isOpen, onClose, onCreate }) {
     tagline: '',
     description: '',
     owner: '',
+    githubUrl: '',
+    liveUrl: '',
     currentPhase: 'funnel',
     status: 'Active',
     launchDate: defaultDate,
@@ -29,6 +32,8 @@ export default function NewProjectModal({ isOpen, onClose, onCreate }) {
         ...form,
         name: form.name.trim(),
         tagline: form.tagline.trim() || `${form.name.trim()} — Zero-to-Hero Product Launch`,
+        githubUrl: normalizeExternalUrl(form.githubUrl),
+        liveUrl: normalizeExternalUrl(form.liveUrl),
         totalBudget: Number(form.totalBudget) || 0,
         projectedRevenue: Number(form.projectedRevenue) || 0
       });
@@ -37,6 +42,8 @@ export default function NewProjectModal({ isOpen, onClose, onCreate }) {
         tagline: '',
         description: '',
         owner: '',
+        githubUrl: '',
+        liveUrl: '',
         currentPhase: 'funnel',
         status: 'Active',
         launchDate: defaultDate,
@@ -95,6 +102,34 @@ export default function NewProjectModal({ isOpen, onClose, onCreate }) {
                 placeholder="e.g. Next-gen wearable launching Q1 2027"
                 value={form.tagline}
                 onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-300 font-semibold mb-1 flex items-center gap-1">
+                <GitBranch className="w-3 h-3 text-slate-300" />
+                GitHub Repo Link
+              </label>
+              <input
+                type="text"
+                className="glass-input text-xs font-mono"
+                placeholder="https://github.com/user/repo"
+                value={form.githubUrl}
+                onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-300 font-semibold mb-1 flex items-center gap-1">
+                <ExternalLink className="w-3 h-3 text-cyan-400" />
+                Live Web Link
+              </label>
+              <input
+                type="text"
+                className="glass-input text-xs font-mono"
+                placeholder="https://your-app.vercel.app"
+                value={form.liveUrl}
+                onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
               />
             </div>
 

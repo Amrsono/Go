@@ -23,9 +23,11 @@ import {
   ShieldCheck,
   Settings,
   Database,
-  Globe
+  Globe,
+  GitBranch,
+  ExternalLink
 } from 'lucide-react';
-import { computeProjectMetrics, buildProjectShareUrl } from '../services/launchStore';
+import { computeProjectMetrics, buildProjectShareUrl, normalizeExternalUrl } from '../services/launchStore';
 import {
   exportProjectPptx,
   exportProjectExcel,
@@ -59,6 +61,7 @@ export default function PortfolioHub({
   onOpenNewProject,
   onDeleteProject,
   onToggleShowcase,
+  onChangeStage,
   onOpenGlobalSettings
 }) {
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'kanban' | 'table'
@@ -84,7 +87,7 @@ export default function PortfolioHub({
       if (phaseFilter !== 'all' && project.tdm?.currentPhase !== phaseFilter) return false;
       if (statusFilter !== 'all' && project.status !== statusFilter) return false;
       if (q) {
-        const hay = `${project.product.name} ${project.product.tagline} ${project.product.owner || ''}`.toLowerCase();
+        const hay = `${project.product.name} ${project.product.tagline} ${project.product.owner || ''} ${project.product.githubUrl || ''} ${project.product.liveUrl || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -422,17 +425,60 @@ export default function PortfolioHub({
                           </div>
                         </div>
 
-                        <div className="flex flex-col items-end gap-1 shrink-0">
+                        <div className="flex flex-col items-end gap-1 shrink-0" onClick={(e) => !viewOnly && onChangeStage && e.stopPropagation()}>
                           <span className={`badge ${STATUS_BADGES[project.status] || 'badge-cyan'} text-[9px]`}>
                             {project.status}
                           </span>
-                          <span className={`badge ${ph.badge} text-[9px]`}>{ph.label}</span>
+                          {!viewOnly && onChangeStage ? (
+                            <select
+                              value={project.tdm?.currentPhase || 'funnel'}
+                              onChange={(e) => onChangeStage(project.id, e.target.value)}
+                              className="text-[9.5px] font-bold rounded-md bg-slate-900/90 border border-indigo-500/40 text-indigo-200 px-1.5 py-0.5 cursor-pointer hover:border-indigo-400 focus:outline-none"
+                              title="Update project stage"
+                            >
+                              {PHASES.map((p) => (
+                                <option key={p.id} value={p.id}>{p.label}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className={`badge ${ph.badge} text-[9px]`}>{ph.label}</span>
+                          )}
                         </div>
                       </div>
 
                       <p className="text-xs text-slate-300 line-clamp-2 min-h-[2rem]">
                         {project.product.tagline}
                       </p>
+
+                      {/* Linked GitHub Repo & Live Web URLs */}
+                      {(normalizeExternalUrl(project.product.githubUrl) || normalizeExternalUrl(project.product.liveUrl)) && (
+                        <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                          {normalizeExternalUrl(project.product.githubUrl) && (
+                            <a
+                              href={normalizeExternalUrl(project.product.githubUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-200 hover:text-white transition-colors"
+                              title={project.product.githubUrl}
+                            >
+                              <GitBranch className="w-3 h-3 text-slate-400" />
+                              <span>GitHub Repo</span>
+                            </a>
+                          )}
+                          {normalizeExternalUrl(project.product.liveUrl) && (
+                            <a
+                              href={normalizeExternalUrl(project.product.liveUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[10px] font-semibold text-cyan-200 hover:text-white transition-colors"
+                              title={project.product.liveUrl}
+                            >
+                              <ExternalLink className="w-3 h-3 text-cyan-300" />
+                              <span>Live Site</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
 
                       {/* Readiness Bar */}
                       <div className="space-y-1">
@@ -599,6 +645,32 @@ export default function PortfolioHub({
                               <span className="text-emerald-400 font-bold">{metrics.overallReadiness}% Ready</span>
                               <span className="text-slate-300">${metrics.totalBudget.toLocaleString()}</span>
                             </div>
+                            {(normalizeExternalUrl(project.product.githubUrl) || normalizeExternalUrl(project.product.liveUrl)) && (
+                              <div className="flex items-center gap-1.5 pt-1 border-t border-white/5" onClick={(e) => e.stopPropagation()}>
+                                {normalizeExternalUrl(project.product.githubUrl) && (
+                                  <a
+                                    href={normalizeExternalUrl(project.product.githubUrl)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[9.5px] font-semibold text-slate-300 hover:text-white"
+                                    title={project.product.githubUrl}
+                                  >
+                                    <GitBranch className="w-2.5 h-2.5" /> Repo
+                                  </a>
+                                )}
+                                {normalizeExternalUrl(project.product.liveUrl) && (
+                                  <a
+                                    href={normalizeExternalUrl(project.product.liveUrl)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-[9.5px] font-semibold text-cyan-200 hover:text-white"
+                                    title={project.product.liveUrl}
+                                  >
+                                    <ExternalLink className="w-2.5 h-2.5" /> Live
+                                  </a>
+                                )}
+                              </div>
+                            )}
                           </div>
                         ))
                       )}
@@ -644,8 +716,49 @@ export default function PortfolioHub({
                             )}
                           </div>
                           <div className="text-[10px] text-slate-400 truncate max-w-[220px]">{project.product.tagline}</div>
+                          {(normalizeExternalUrl(project.product.githubUrl) || normalizeExternalUrl(project.product.liveUrl)) && (
+                            <div className="flex items-center gap-2 mt-1" onClick={(e) => e.stopPropagation()}>
+                              {normalizeExternalUrl(project.product.githubUrl) && (
+                                <a
+                                  href={normalizeExternalUrl(project.product.githubUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-slate-300 hover:text-white"
+                                  title={project.product.githubUrl}
+                                >
+                                  <GitBranch className="w-2.5 h-2.5" /> Repo
+                                </a>
+                              )}
+                              {normalizeExternalUrl(project.product.liveUrl) && (
+                                <a
+                                  href={normalizeExternalUrl(project.product.liveUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-cyan-300 hover:text-cyan-200"
+                                  title={project.product.liveUrl}
+                                >
+                                  <ExternalLink className="w-2.5 h-2.5" /> Live
+                                </a>
+                              )}
+                            </div>
+                          )}
                         </td>
-                        <td className="py-3 px-3"><span className={`badge ${ph.badge} text-[9px]`}>{ph.label}</span></td>
+                        <td className="py-3 px-3" onClick={(e) => !viewOnly && onChangeStage && e.stopPropagation()}>
+                          {!viewOnly && onChangeStage ? (
+                            <select
+                              value={project.tdm?.currentPhase || 'funnel'}
+                              onChange={(e) => onChangeStage(project.id, e.target.value)}
+                              className="text-[10px] font-bold rounded-md bg-slate-900 border border-indigo-500/40 text-indigo-200 px-1.5 py-1 cursor-pointer hover:border-indigo-400 focus:outline-none"
+                              title="Update project stage"
+                            >
+                              {PHASES.map((p) => (
+                                <option key={p.id} value={p.id}>{p.label}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className={`badge ${ph.badge} text-[9px]`}>{ph.label}</span>
+                          )}
+                        </td>
                         <td className="py-3 px-3"><span className={`badge ${STATUS_BADGES[project.status] || 'badge-cyan'} text-[9px]`}>{project.status}</span></td>
                         <td className="py-3 px-3 text-slate-300">{project.product.owner || '-'}</td>
                         <td className="py-3 px-3 font-mono text-slate-300">{project.product.launchDate || 'TBD'}</td>

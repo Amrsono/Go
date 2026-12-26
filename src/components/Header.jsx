@@ -10,10 +10,12 @@ import {
   ChevronDown,
   Presentation,
   FileSpreadsheet,
-  Lock
+  Lock,
+  GitBranch,
+  ExternalLink
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { computeProjectMetrics } from '../services/launchStore';
+import { computeProjectMetrics, normalizeExternalUrl } from '../services/launchStore';
 import { exportProjectPptx, exportProjectExcel } from '../services/reportExporter';
 
 export default function Header({
@@ -189,6 +191,35 @@ export default function Header({
                   </div>
                 )}
               </div>
+
+              {(normalizeExternalUrl(state.product.githubUrl) || normalizeExternalUrl(state.product.liveUrl)) && (
+                <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+                  {normalizeExternalUrl(state.product.githubUrl) && (
+                    <a
+                      href={normalizeExternalUrl(state.product.githubUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-slate-300 hover:text-white transition-all"
+                      title="Open GitHub repository"
+                    >
+                      <GitBranch className="w-3 h-3" />
+                      <span>Repo</span>
+                    </a>
+                  )}
+                  {normalizeExternalUrl(state.product.liveUrl) && (
+                    <a
+                      href={normalizeExternalUrl(state.product.liveUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[10px] font-bold text-cyan-200 hover:text-white transition-all"
+                      title="Open live website"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Live</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <div className="flex items-center gap-2">

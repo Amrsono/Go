@@ -386,6 +386,49 @@ export default function App() {
     }
   };
 
+  const handleChangeStage = async (projectId, nextPhase) => {
+    if (!isAdmin || !projectId || !nextPhase) return;
+    const order = ['funnel', 'analysing', 'implementing', 'testing', 'launch'];
+    const targetIdx = order.indexOf(nextPhase);
+    let nextProject = null;
+    setWorkspace((prev) => {
+      const existing = prev.projects?.[projectId];
+      if (!existing) return prev;
+      const updatedPhases = (existing.tdm?.phases || []).map((ph) => {
+        const idx = order.indexOf(ph.id);
+        if (idx < targetIdx) return { ...ph, status: 'Completed', progress: 100 };
+        if (idx === targetIdx) return { ...ph, status: 'In Progress', progress: Math.max(ph.progress || 0, 20) };
+        return { ...ph, status: 'Planned', progress: 0 };
+      });
+      nextProject = {
+        ...existing,
+        tdm: {
+          ...existing.tdm,
+          currentPhase: nextPhase,
+          phases: updatedPhases
+        },
+        updatedAt: new Date().toISOString()
+      };
+      return {
+        ...prev,
+        projects: {
+          ...prev.projects,
+          [projectId]: nextProject
+        }
+      };
+    });
+    if (nextProject) {
+      setSyncState('saving');
+      try {
+        const res = await updateProjectOnServer(authSession.token, projectId, nextProject);
+        setStorageMode(res.storageMode || storageMode);
+        setSyncState('synced');
+      } catch {
+        setSyncState('offline');
+      }
+    }
+  };
+
   const handleRegenerateShareToken = async (projectId) => {
     if (!isAdmin || !projectId) return;
     setSyncState('saving');
@@ -692,6 +735,7 @@ export default function App() {
               onOpenNewProject={() => setShowNewProjectModal(true)}
               onDeleteProject={handleDeleteProject}
               onToggleShowcase={handleToggleShowcase}
+              onChangeStage={handleChangeStage}
               onOpenGlobalSettings={() => setShowGlobalSettings(true)}
             />
           )
