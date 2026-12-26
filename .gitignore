@@ -2,5 +2,6 @@ node_modules/
 dist/
 .env
 .env.local
+.local-kv-store.json
 .DS_Store
 *.log

@@ -1,14 +1,4 @@
-import crypto from 'crypto';
-
-function sha256(value) {
-  return crypto.createHash('sha256').update(String(value), 'utf8').digest();
-}
-
-function safeEqual(a, b) {
-  const bufA = sha256(a);
-  const bufB = sha256(b);
-  return crypto.timingSafeEqual(bufA, bufB);
-}
+import { verifyCredentials, createAdminToken } from '../_lib/auth.js';
 
 export default function handler(req, res) {
   if (req.method !== 'POST') {
@@ -25,32 +15,22 @@ export default function handler(req, res) {
     });
   }
 
-  const expectedUsername = process.env.ADMIN_USERNAME || 'Admin';
-  const expectedPassword = process.env.ADMIN_PASSWORD || 'Password@27';
-
-  const userOk = safeEqual(username.trim().toLowerCase(), expectedUsername.trim().toLowerCase());
-  const passOk = safeEqual(password, expectedPassword);
-
-  if (!userOk || !passOk) {
+  const verifiedUser = verifyCredentials(username, password);
+  if (!verifiedUser) {
     return res.status(401).json({
       success: false,
       error: 'Invalid username or password. Please try again.'
     });
   }
 
-  const issuedAt = new Date().toISOString();
-  const sessionSecret = process.env.SESSION_SECRET || 'go-launch-os-session-key';
-  const nonce = crypto.randomBytes(16).toString('hex');
-  const signature = crypto
-    .createHmac('sha256', sessionSecret)
-    .update(`${expectedUsername}:admin:${issuedAt}:${nonce}`)
-    .digest('hex');
+  const { token, issuedAt, expiresAt } = createAdminToken(verifiedUser);
 
   return res.status(200).json({
     success: true,
     role: 'admin',
-    username: expectedUsername,
+    username: verifiedUser,
     issuedAt,
-    token: `${nonce}.${signature}`
+    expiresAt,
+    token
   });
 }

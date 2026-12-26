@@ -1,171 +1,289 @@
-import React, { useState, useEffect } from 'react';
-import { Rocket, ShieldCheck, Clock, Sparkles, Volume2, VolumeX, CheckCircle, Flame, LogOut, Eye } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Clock,
+  Sparkles,
+  Flame,
+  LogOut,
+  Eye,
+  ShieldCheck,
+  ArrowLeft,
+  ChevronDown,
+  Presentation,
+  FileSpreadsheet,
+  Lock
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { computeProjectMetrics } from '../services/launchStore';
+import { exportProjectPptx, exportProjectExcel } from '../services/reportExporter';
 
-export default function Header({ state, updateState, activeTab, setActiveTab, authSession, viewOnly = false, onLogout }) {
+export default function Header({
+  state,
+  projects = {},
+  activeProjectId = null,
+  onSelectProject,
+  onBackToPortfolio,
+  activeTab,
+  setActiveTab,
+  authSession,
+  viewOnly = false,
+  isolatedPreview = false,
+  onLogout
+}) {
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef(null);
+
+  const projectList = Object.values(projects || {});
+  const isInsideProject = Boolean(activeProjectId && state?.product);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target)) {
+        setSwitcherOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
   const calculateTimeLeft = () => {
-    if (!state.product.launchDate) {
+    const dateStr = state?.product?.launchDate;
+    if (!dateStr) {
       return { days: 0, hours: 0, minutes: 0, seconds: 0, isLive: false };
     }
-    const target = new Date(`${state.product.launchDate}T00:00:00`).getTime();
-    const now = Date.now();
-    const diff = target - now;
+    const target = new Date(`${dateStr}T00:00:00`).getTime();
+    const diff = target - Date.now();
     if (isNaN(diff) || diff <= 0) {
       return { days: 0, hours: 0, minutes: 0, seconds: 0, isLive: true };
     }
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    const minutes = Math.floor((diff / (1000 * 60)) % 60);
-    const seconds = Math.floor((diff / 1000) % 60);
-    return { days, hours, minutes, seconds, isLive: false };
+    return {
+      days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+      minutes: Math.floor((diff / (1000 * 60)) % 60),
+      seconds: Math.floor((diff / 1000) % 60),
+      isLive: false
+    };
   };
 
   const [timeLeft, setTimeLeft] = useState(calculateTimeLeft);
-  const [soundOn, setSoundOn] = useState(true);
 
-  // Dynamic real countdown timer effect
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
-    }, 1000);
+    setTimeLeft(calculateTimeLeft());
+    if (!isInsideProject) return;
+    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
     return () => clearInterval(timer);
-  }, [state.product.launchDate]);
+  }, [state?.product?.launchDate, isInsideProject]);
+
+  const metrics = isInsideProject ? computeProjectMetrics(state) : null;
 
   const triggerLaunchCelebration = () => {
-    confetti({
-      particleCount: 120,
-      spread: 90,
-      origin: { y: 0.6 }
-    });
+    confetti({ particleCount: 110, spread: 85, origin: { y: 0.6 } });
   };
 
-  // Calculate dynamic readiness score
-  const completedMilestones = state.tdm.milestones.filter(m => m.status === 'Completed').length;
-  const totalMilestones = state.tdm.milestones.length;
-  const milestoneScore = Math.round((completedMilestones / totalMilestones) * 30);
-  const qaScore = Math.round((state.testing.readinessScore / 100) * 40);
-  const studioScore = state.studio.videos.length >= 3 ? 15 : 8;
-  const commsScore = state.whatsapp.account.status === 'Connected' ? 15 : 5;
-  const overallReadiness = Math.min(100, milestoneScore + qaScore + studioScore + commsScore);
-
   return (
-    <header className="sticky top-0 z-50 glass-nav border-b border-white/10 px-4 lg:px-8 py-3.5 transition-all">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-        
-        {/* Left: Brand & Product Info */}
-        <div className="flex items-center gap-3.5">
-          <div className="relative group cursor-pointer" onClick={() => setActiveTab('overview')}>
-            <div className="w-11 h-11 rounded-xl overflow-hidden border-2 border-indigo-500/50 shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform bg-slate-900 flex items-center justify-center">
-              <img 
-                src="/logo.jpeg" 
-                alt="GO Logo" 
+    <header className="sticky top-0 z-50 glass-nav border-b border-white/10 px-4 lg:px-6 py-2.5 transition-all">
+      <div className="max-w-7xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+        {/* Left: Brand + Back to Portfolio + Project Switcher */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (isolatedPreview) {
+                setActiveTab?.('overview');
+              } else {
+                onBackToPortfolio?.();
+              }
+            }}
+            className="flex items-center gap-2.5 shrink-0 cursor-pointer group"
+            title={isolatedPreview ? 'GO Launch Overview' : 'Back to Portfolio Hub'}
+          >
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-indigo-500/60 shadow shadow-indigo-500/20 group-hover:scale-105 transition-transform bg-slate-900 flex items-center justify-center">
+              <img
+                src="/logo.jpeg"
+                alt="GO Logo"
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   e.target.style.display = 'none';
-                  e.target.nextSibling.style.display = 'block';
                 }}
               />
-              <span className="hidden font-black text-xl text-indigo-400">GO</span>
             </div>
-            <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-slate-950 rounded-full" title="System Online"></div>
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black tracking-tight text-white flex items-center gap-1.5">
-                GO <span className="text-xs px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold tracking-wider">MASTER</span>
-              </h1>
-              <span className="badge badge-emerald flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                ACTIVE LAUNCH
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 font-medium truncate max-w-xs md:max-w-md">
-              {state.product.name} — <span className="text-slate-300">{state.product.tagline}</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Center: Launch Readiness Score & Countdown */}
-        <div className="flex items-center gap-5">
-          {/* Readiness Meter */}
-          <div className="flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-white/10">
-            <div className="text-right">
-              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Launch Readiness</div>
-              <div className="text-sm font-black text-emerald-400 flex items-center justify-end gap-1">
-                <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                {overallReadiness}%
-              </div>
-            </div>
-            <div className="w-12 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-white/5">
-              <div 
-                className="h-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 transition-all duration-500"
-                style={{ width: `${overallReadiness}%` }}
-              ></div>
-            </div>
-          </div>
-
-          {/* Countdown Clock */}
-          <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-white/10 text-xs font-mono">
-            <Clock className="w-3.5 h-3.5 text-indigo-400" />
-            {timeLeft.isLive ? (
-              <span className="text-emerald-400 font-bold animate-pulse">LAUNCH ACTIVE</span>
-            ) : (
-              <>
-                <span className="text-slate-400">T-MINUS</span>
-                <span className="text-white font-bold">{timeLeft.days}d</span>:
-                <span className="text-white font-bold">{String(timeLeft.hours).padStart(2, '0')}h</span>:
-                <span className="text-white font-bold">{String(timeLeft.minutes).padStart(2, '0')}m</span>:
-                <span className="text-indigo-400 font-bold">{String(timeLeft.seconds).padStart(2, '0')}s</span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2.5">
-          {viewOnly ? (
-            <span className="badge badge-cyan flex items-center gap-1.5 px-3 py-1.5">
-              <Eye className="w-3.5 h-3.5" />
-              <span>Customer View</span>
+            <span className="font-heading font-black text-lg text-white tracking-tight hidden sm:inline">
+              GO
             </span>
-          ) : (
+          </button>
+
+          {isInsideProject ? (
             <>
-              <span className="hidden lg:inline-flex badge badge-violet items-center gap-1 px-2.5 py-1">
-                <ShieldCheck className="w-3 h-3" />
-                <span>{authSession?.username || 'Admin'}</span>
+              {!isolatedPreview && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onBackToPortfolio}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-slate-300 hover:text-white transition-all cursor-pointer shrink-0"
+                    title="Return to All Projects"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Projects</span>
+                  </button>
+                  <span className="text-slate-600 text-xs">/</span>
+                </>
+              )}
+
+              {/* Project Switcher Dropdown */}
+              <div className="relative min-w-0" ref={switcherRef}>
+                <button
+                  type="button"
+                  onClick={() => !isolatedPreview && projectList.length > 1 && setSwitcherOpen((prev) => !prev)}
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-left max-w-[220px] sm:max-w-[280px] transition-all ${
+                    isolatedPreview || projectList.length <= 1
+                      ? 'bg-slate-900/70 border-white/10 cursor-default'
+                      : 'bg-slate-900/80 border-indigo-500/35 hover:border-indigo-400 cursor-pointer'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-white truncate leading-tight">
+                      {state.product.name}
+                    </div>
+                    <div className="text-[10px] text-slate-400 truncate leading-tight">
+                      {state.status} · {(state.tdm?.currentPhase || 'funnel').toUpperCase()}
+                    </div>
+                  </div>
+                  {!isolatedPreview && projectList.length > 1 && (
+                    <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${switcherOpen ? 'rotate-180' : ''}`} />
+                  )}
+                </button>
+
+                {switcherOpen && (
+                  <div className="absolute left-0 top-full mt-2 w-72 rounded-xl bg-slate-950/98 backdrop-blur-xl border border-white/15 shadow-2xl p-2 z-[70] space-y-1">
+                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Switch Project Workspace
+                    </div>
+                    {projectList.map((proj) => {
+                      const pm = computeProjectMetrics(proj);
+                      const isCurrent = proj.id === activeProjectId;
+                      return (
+                        <button
+                          key={proj.id}
+                          type="button"
+                          onClick={() => {
+                            setSwitcherOpen(false);
+                            onSelectProject?.(proj.id);
+                          }}
+                          className={`w-full p-2 rounded-lg text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                            isCurrent
+                              ? 'bg-indigo-500/20 border border-indigo-400/40'
+                              : 'hover:bg-white/5 border border-transparent'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-white truncate">{proj.product.name}</div>
+                            <div className="text-[10px] text-slate-400 truncate">
+                              {(proj.tdm?.currentPhase || 'funnel').toUpperCase()} · {proj.status}
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-black text-emerald-400 shrink-0">
+                            {pm.overallReadiness}%
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-indigo-300 px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30">
+                PORTFOLIO HUB
               </span>
+              <span className="hidden md:inline text-xs text-slate-400">
+                {projectList.length} {projectList.length === 1 ? 'Project' : 'Projects'}
+              </span>
+            </div>
+          )}
+        </div>
 
-              <button 
-                onClick={() => setSoundOn(!soundOn)}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-colors"
-                title={soundOn ? 'Sound FX Enabled' : 'Sound FX Muted'}
+        {/* Center: Compact Project Telemetry (only inside a project) */}
+        {isInsideProject && metrics && (
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-900/80 border border-white/10">
+              <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+              <span className="text-[10px] uppercase font-bold text-slate-400">Ready</span>
+              <span className="text-xs font-black text-emerald-400">{metrics.overallReadiness}%</span>
+            </div>
+
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900/80 border border-white/10 text-[11px] font-mono">
+              <Clock className="w-3.5 h-3.5 text-indigo-400" />
+              {timeLeft.isLive ? (
+                <span className="text-emerald-400 font-bold">LIVE</span>
+              ) : (
+                <>
+                  <span className="text-white font-bold">{timeLeft.days}d</span>:
+                  <span className="text-white font-bold">{String(timeLeft.hours).padStart(2, '0')}h</span>:
+                  <span className="text-white font-bold">{String(timeLeft.minutes).padStart(2, '0')}m</span>:
+                  <span className="text-indigo-400 font-bold">{String(timeLeft.seconds).padStart(2, '0')}s</span>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Right: Role-aware Actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          {!viewOnly && isInsideProject && (
+            <>
+              <button
+                type="button"
+                onClick={() => exportProjectPptx(state)}
+                className="hidden sm:inline-flex btn-secondary text-[11px] px-2.5 py-1.5 text-indigo-300 hover:text-white"
+                title="Export this project's report as PowerPoint"
               >
-                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
+                <Presentation className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="hidden xl:inline">PPTX</span>
               </button>
-
-              <button 
+              <button
+                type="button"
+                onClick={() => exportProjectExcel(state)}
+                className="hidden sm:inline-flex btn-secondary text-[11px] px-2.5 py-1.5 text-emerald-300 hover:text-white"
+                title="Export this project's report as Excel"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="hidden xl:inline">Excel</span>
+              </button>
+              <button
+                type="button"
                 onClick={triggerLaunchCelebration}
-                className="btn-primary text-xs px-3.5 py-2"
+                className="btn-primary text-[11px] px-3 py-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>Launch Blast</span>
+                <span className="hidden sm:inline">Launch Blast</span>
               </button>
             </>
           )}
 
+          {viewOnly ? (
+            <span className="badge badge-cyan flex items-center gap-1 px-2.5 py-1 text-[10px]">
+              {isolatedPreview ? <Lock className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              <span>{isolatedPreview ? 'Client Preview' : 'Showcase'}</span>
+            </span>
+          ) : (
+            <span className="hidden xl:inline-flex badge badge-violet items-center gap-1 px-2.5 py-1 text-[10px]">
+              <ShieldCheck className="w-3 h-3" />
+              <span>{authSession?.username || 'Admin'}</span>
+            </span>
+          )}
+
           {onLogout && (
             <button
+              type="button"
               onClick={onLogout}
-              className="btn-secondary text-xs px-3 py-2"
+              className="btn-secondary text-[11px] px-2.5 py-1.5"
               title={viewOnly ? 'Exit preview and return to login' : 'Sign out'}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>{viewOnly ? 'Exit View' : 'Logout'}</span>
+              <span className="hidden sm:inline">{viewOnly ? 'Exit' : 'Logout'}</span>
             </button>
           )}
         </div>
-
       </div>
     </header>
   );
