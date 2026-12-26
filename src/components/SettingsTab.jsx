@@ -302,7 +302,7 @@ export default function SettingsTab({
           <div className="glass-panel p-6 space-y-4">
             <h3 className="font-heading font-bold text-white text-base">Workspace Data Controls</h3>
             <p className="text-xs text-slate-400">
-              Export your configuration or reset the local browser cache back to default sample projects.
+              Export your configuration or clear the local browser cache (cloud projects stored in Vercel KV are unaffected).
             </p>
             <div className="space-y-3 pt-2">
               <button type="button" onClick={handleExportBackup} className="btn-secondary text-xs w-full">
@@ -313,14 +313,14 @@ export default function SettingsTab({
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm('Reset local workspace cache to default sample projects?')) {
+                    if (window.confirm('Clear local browser cache? Projects already saved in Vercel KV will reload on sync.')) {
                       onResetWorkspace();
                     }
                   }}
                   className="w-full py-2.5 px-4 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Reset Local Cache to Defaults
+                  Clear Local Cache
                 </button>
               )}
             </div>

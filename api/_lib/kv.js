@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { defaultGlobalSettings, createSeedProjects } from './defaults.js';
+import { defaultGlobalSettings } from './defaults.js';
 
 const KEY_PREFIX = 'go:v3:';
 const INDEX_KEY = `${KEY_PREFIX}index`;
@@ -84,7 +84,7 @@ function readLocalStore() {
     // ignore read error on read-only fs
   }
   memoryStore = {
-    projects: createSeedProjects(),
+    projects: {},
     globalSettings: structuredClone(defaultGlobalSettings)
   };
   writeLocalStore(memoryStore);
@@ -108,14 +108,9 @@ export async function ensureSeededKv() {
   if (Array.isArray(existingIndex)) {
     return null;
   }
-  const seededProjects = createSeedProjects();
-  const ids = Object.keys(seededProjects);
-  for (const id of ids) {
-    await kvSetJson(projectKey(id), seededProjects[id]);
-  }
-  await kvSetJson(INDEX_KEY, ids);
+  await kvSetJson(INDEX_KEY, []);
   await kvSetJson(SETTINGS_KEY, defaultGlobalSettings);
-  return { projects: seededProjects, globalSettings: defaultGlobalSettings };
+  return { projects: {}, globalSettings: defaultGlobalSettings };
 }
 
 export async function listProjects() {

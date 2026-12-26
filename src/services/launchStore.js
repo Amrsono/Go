@@ -173,96 +173,9 @@ export function createClientProjectTemplate(overrides = {}) {
   };
 }
 
-export function createSeedWorkspace() {
-  const proj1 = createClientProjectTemplate({
-    id: 'proj_go_os',
-    shareToken: 'go-os-showcase-2026',
-    showInShowcase: true,
-    name: 'GO Product Launch OS',
-    tagline: 'The Autonomous Zero-to-Hero Product Launch Operating System',
-    description: 'Flagship autonomous multi-channel launch platform unifying delivery planning, 7rakni video studio, social engine, WhatsApp CRM, and QA test governance.',
-    launchDays: 14,
-    totalBudget: 35000,
-    projectedRevenue: 120000,
-    currentPhase: 'implementing',
-    status: 'Active',
-    owner: 'Amr S.'
-  });
-  proj1.tdm.finances.spentBudget = 11400;
-  proj1.studio.videos = [
-    { id: 'v1', title: 'Product Launch Teaser Reel', url: '/samples/test_vid.mp4', aspect: '9:16', duration: '15s', status: 'Ready' },
-    { id: 'v2', title: 'Dynamic Feature Showcase', url: '/samples/test_dynamic_img2vid.mp4', aspect: '9:16', duration: '12s', status: 'Ready' },
-    { id: 'v3', title: 'Cinematic Hardware View', url: '/samples/test_space_vid.mp4', aspect: '16:9', duration: '20s', status: 'Ready' }
-  ];
-  proj1.social.posts.push({
-    id: 'p2',
-    platform: 'instagram',
-    title: 'Meet GO: The Launch Operating System',
-    hook: 'How top tech brands automate 90% of their product launches.',
-    caption: 'Building something great is only half the battle. Getting it seen, tested, and purchased is the other 90%.\n\n#startuplife #saas #growthhacking',
-    video: '/samples/test_dynamic_img2vid.mp4',
-    scheduledDate: dateTimeOffset(4),
-    status: 'Scheduled'
-  });
-  proj1.testing.readinessScore = 75;
-
-  const proj2 = createClientProjectTemplate({
-    id: 'proj_7rakni_pro',
-    shareToken: '7rakni-pro-preview-2026',
-    showInShowcase: true,
-    name: '7rakni Studio Pro',
-    tagline: 'AI Short-Form Video & Avatar Motion Engine',
-    description: 'Commercial launch of the standalone creator studio with automated lipsync, kinetic captions, and multi-track social export.',
-    launchDays: 5,
-    totalBudget: 22000,
-    projectedRevenue: 85000,
-    currentPhase: 'testing',
-    status: 'Active',
-    owner: 'Sara M.'
-  });
-  proj2.testing.readinessScore = 88;
-  proj2.tdm.finances.spentBudget = 16900;
-  proj2.studio.selectedVideo = '/samples/test_space_vid.mp4';
-  proj2.studio.videos = [
-    { id: 'v1', title: 'Creator Avatar Demo', url: '/samples/test_lipsync.mp4', aspect: '9:16', duration: '18s', status: 'Ready' },
-    { id: 'v2', title: 'Space Product Flythrough', url: '/samples/test_space_vid.mp4', aspect: '16:9', duration: '20s', status: 'Ready' }
-  ];
-  proj2.whatsapp.campaigns = [
-    {
-      id: 'c1',
-      name: 'Agency Beta Invite Wave',
-      recipientsCount: 320,
-      deliveredCount: 312,
-      readCount: 248,
-      repliedCount: 64,
-      status: 'Completed',
-      template: 'Hey {{first_name}}, 7rakni Studio Pro beta is live! Claim your creator pass here: {{link}}.'
-    }
-  ];
-
-  const proj3 = createClientProjectTemplate({
-    id: 'proj_nexus_qa',
-    shareToken: 'nexus-qa-preview-2026',
-    showInShowcase: false,
-    name: 'Test Nexus Cloud',
-    tagline: 'Automated Launch Readiness & Webhook QA Suite',
-    description: 'Enterprise SaaS spin-off offering continuous pre-launch health verification and automated regression scorecards.',
-    launchDays: 28,
-    totalBudget: 18000,
-    projectedRevenue: 64000,
-    currentPhase: 'analysing',
-    status: 'Draft',
-    owner: 'Karim H.'
-  });
-  proj3.tdm.finances.spentBudget = 3200;
-  proj3.testing.readinessScore = 52;
-
+export function createEmptyWorkspace() {
   return {
-    projects: {
-      [proj1.id]: proj1,
-      [proj2.id]: proj2,
-      [proj3.id]: proj3
-    },
+    projects: {},
     globalSettings: structuredClone(defaultGlobalSettings)
   };
 }
@@ -360,35 +273,10 @@ export function loadLocalWorkspace() {
       }
     }
 
-    // Auto-migrate legacy single-project state into Project #1
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (legacy) {
-      const old = JSON.parse(legacy);
-      const seeded = createSeedWorkspace();
-      const migratedId = 'proj_migrated';
-      seeded.projects[migratedId] = {
-        ...createClientProjectTemplate({ id: migratedId, name: old?.product?.name || 'My Product Launch', showInShowcase: true }),
-        product: old.product || seeded.projects[migratedId].product,
-        tdm: old.tdm || seeded.projects[migratedId].tdm,
-        studio: old.studio || seeded.projects[migratedId].studio,
-        social: old.social || seeded.projects[migratedId].social,
-        whatsapp: old.whatsapp || seeded.projects[migratedId].whatsapp,
-        testing: old.testing || seeded.projects[migratedId].testing
-      };
-      if (old.settings) {
-        seeded.globalSettings = {
-          ...defaultGlobalSettings,
-          ...old.settings,
-          keys: { ...defaultGlobalSettings.keys, ...(old.settings.keys || {}) }
-        };
-      }
-      saveLocalWorkspace(seeded);
-      return seeded;
-    }
   } catch (e) {
     console.error('Failed to load local workspace:', e);
   }
-  return createSeedWorkspace();
+  return createEmptyWorkspace();
 }
 
 export function saveLocalWorkspace(workspace) {
@@ -402,10 +290,11 @@ export function saveLocalWorkspace(workspace) {
 export function resetLocalWorkspace() {
   try {
     localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // ignore
   }
-  return createSeedWorkspace();
+  return createEmptyWorkspace();
 }
 
 // Remote Vercel KV API Helpers

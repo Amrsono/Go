@@ -371,16 +371,20 @@ export default function PortfolioHub({
           <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center mx-auto">
             <Rocket className="w-7 h-7" />
           </div>
-          <h4 className="text-base font-bold text-white">No matching projects found</h4>
+          <h4 className="text-base font-bold text-white">
+            {projectList.length === 0 ? 'No projects yet' : 'No matching projects found'}
+          </h4>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
             {viewOnly
               ? 'No projects are currently marked for the public showcase. Contact Admin for a private preview link.'
-              : 'Adjust your filters or create a new isolated project workspace to begin launching.'}
+              : projectList.length === 0
+                ? 'Your workspace is clean and connected to live storage. Create your first real product launch to get started.'
+                : 'Adjust your filters or create a new isolated project workspace to begin launching.'}
           </p>
           {!viewOnly && (
             <button type="button" onClick={onOpenNewProject} className="btn-primary text-xs mx-auto">
               <Plus className="w-4 h-4" />
-              Create New Project
+              {projectList.length === 0 ? 'Create Your First Project' : 'Create New Project'}
             </button>
           )}
         </div>
