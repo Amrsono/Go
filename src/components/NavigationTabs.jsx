@@ -13,7 +13,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 
-export default function NavigationTabs({ activeTab, setActiveTab, state }) {
+export default function NavigationTabs({ activeTab, setActiveTab, state, viewOnly = false }) {
   // Count active human interventions needed in WhatsApp
   const humanEscalationsCount = state.whatsapp.conversations.filter(c => c.requiresHuman).length;
   // Count open defects in Test Nexus
@@ -87,10 +87,12 @@ export default function NavigationTabs({ activeTab, setActiveTab, state }) {
     }
   ];
 
+  const visibleTabs = viewOnly ? tabs.filter(t => t.id !== 'settings') : tabs;
+
   return (
     <nav className="w-full bg-slate-950/80 backdrop-blur-md border-b border-white/10 px-4 lg:px-8 py-2 sticky top-[69px] z-40 overflow-x-auto no-scrollbar">
       <div className="max-w-7xl mx-auto flex items-center gap-2 min-w-max">
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (

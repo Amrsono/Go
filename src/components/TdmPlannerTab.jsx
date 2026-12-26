@@ -18,8 +18,9 @@ import {
 } from 'lucide-react';
 import pptxgen from 'pptxgenjs';
 import * as XLSX from 'xlsx';
+import HelpBubble from './HelpBubble';
 
-export default function TdmPlannerTab({ state, updateState }) {
+export default function TdmPlannerTab({ state, updateState, viewOnly = false, helpEnabled = false }) {
   const [activeSubTab, setActiveSubTab] = useState('poap'); // 'poap', 'finances', 'governance'
   const [filterPhase, setFilterPhase] = useState('all');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -35,6 +36,7 @@ export default function TdmPlannerTab({ state, updateState }) {
 
   // Toggle milestone status
   const toggleMilestoneStatus = (id) => {
+    if (viewOnly) return;
     const updated = milestones.map(m => {
       if (m.id === id) {
         const nextStatus = m.status === 'Completed' ? 'In Progress' : (m.status === 'In Progress' ? 'Blocked' : 'Completed');
@@ -51,7 +53,7 @@ export default function TdmPlannerTab({ state, updateState }) {
   // Add new milestone
   const handleAddMilestone = (e) => {
     e.preventDefault();
-    if (!newMilestone.title) return;
+    if (viewOnly || !newMilestone.title) return;
     const added = {
       id: `m_${Date.now()}`,
       ...newMilestone,
@@ -162,6 +164,19 @@ export default function TdmPlannerTab({ state, updateState }) {
     <div className="space-y-6 animate-in fade-in duration-300">
       
       {/* Top Banner & Exporter Controls */}
+      <HelpBubble
+        enabled={helpEnabled}
+        step="Phase 1 · TDM Governance"
+        title="How We Plan Your Launch From Day Zero"
+        message="We turn your vision into a structured Plan on a Page (POAP). Every task gets an owner, deadline, priority, and budget line — eliminating launch guesswork."
+        bullets={[
+          'Structured 5-phase delivery pipeline',
+          'Executive PPTX decks & Excel financial ledgers generated for stakeholders',
+          'Formal release gates prevent launching before everything is ready'
+        ]}
+        position="bottom"
+        align="center"
+      >
       <div className="glass-panel p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -176,32 +191,37 @@ export default function TdmPlannerTab({ state, updateState }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button 
-            onClick={exportPptx}
-            className="btn-secondary text-xs px-3 py-2 text-indigo-300 hover:text-white"
-            title="Download Plan on a Page PowerPoint Deck"
-          >
-            <Presentation className="w-4 h-4 text-indigo-400" />
-            Export PPTX
-          </button>
-          <button 
-            onClick={exportExcel}
-            className="btn-secondary text-xs px-3 py-2 text-emerald-300 hover:text-white"
-            title="Download Excel Financial & Delivery Ledger"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-            Export Excel
-          </button>
-          <button 
-            onClick={() => setShowAddModal(true)}
-            className="btn-primary text-xs px-3.5 py-2"
-          >
-            <Plus className="w-4 h-4" />
-            Add Milestone
-          </button>
-        </div>
+        {!viewOnly ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button 
+              onClick={exportPptx}
+              className="btn-secondary text-xs px-3 py-2 text-indigo-300 hover:text-white"
+              title="Download Plan on a Page PowerPoint Deck"
+            >
+              <Presentation className="w-4 h-4 text-indigo-400" />
+              Export PPTX
+            </button>
+            <button 
+              onClick={exportExcel}
+              className="btn-secondary text-xs px-3 py-2 text-emerald-300 hover:text-white"
+              title="Download Excel Financial & Delivery Ledger"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+              Export Excel
+            </button>
+            <button 
+              onClick={() => setShowAddModal(true)}
+              className="btn-primary text-xs px-3.5 py-2"
+            >
+              <Plus className="w-4 h-4" />
+              Add Milestone
+            </button>
+          </div>
+        ) : (
+          <span className="badge badge-cyan text-[10px]">Read-Only Blueprint</span>
+        )}
       </div>
+      </HelpBubble>
 
       {/* Sub-Navigation: POAP vs Finances vs Governance */}
       <div className="flex items-center gap-3 border-b border-white/10 pb-2">
@@ -242,6 +262,14 @@ export default function TdmPlannerTab({ state, updateState }) {
         <div className="space-y-6">
           
           {/* Phase Progress Bars */}
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Stage Tracking"
+            title="5-Phase Delivery Progression"
+            message="Each launch moves sequentially from Funnel & Ideation to Go-Live Campaign. You can click any phase card to filter the milestones table below and inspect its exact deliverables."
+            position="bottom"
+            align="center"
+          >
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             {phases.map((ph) => (
               <div 
@@ -265,6 +293,7 @@ export default function TdmPlannerTab({ state, updateState }) {
               </div>
             ))}
           </div>
+          </HelpBubble>
 
           {/* Filter & Header */}
           <div className="flex items-center justify-between">
@@ -287,7 +316,15 @@ export default function TdmPlannerTab({ state, updateState }) {
           </div>
 
           {/* Milestones Table */}
-          <div className="glass-panel overflow-hidden">
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Execution Tracker"
+            title="Milestones & Accountability Matrix"
+            message="Every deliverable has a clear owner, target date, and priority weight. Our Admin team updates milestone statuses live — customers see real-time progress without accidental changes."
+            position="top"
+            align="center"
+          >
+          <div className="glass-panel overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-white/10 bg-slate-900/50 text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -303,31 +340,57 @@ export default function TdmPlannerTab({ state, updateState }) {
                 {filteredMilestones.map((m) => (
                   <tr key={m.id} className="hover:bg-white/5 transition-colors">
                     <td className="py-3.5 px-4">
-                      <button 
-                        onClick={() => toggleMilestoneStatus(m.id)}
-                        className="flex items-center gap-1.5 focus:outline-none"
-                      >
-                        {m.status === 'Completed' && (
-                          <span className="badge badge-emerald flex items-center gap-1">
-                            <CheckCircle className="w-3 h-3" /> Completed
-                          </span>
-                        )}
-                        {m.status === 'In Progress' && (
-                          <span className="badge badge-amber flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> In Progress
-                          </span>
-                        )}
-                        {m.status === 'Blocked' && (
-                          <span className="badge badge-rose flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Blocked
-                          </span>
-                        )}
-                        {m.status === 'Planned' && (
-                          <span className="badge badge-cyan flex items-center gap-1">
-                            Planned
-                          </span>
-                        )}
-                      </button>
+                      {viewOnly ? (
+                        <div className="flex items-center gap-1.5 cursor-default">
+                          {m.status === 'Completed' && (
+                            <span className="badge badge-emerald flex items-center gap-1">
+                              <CheckCircle className="w-3 h-3" /> Completed
+                            </span>
+                          )}
+                          {m.status === 'In Progress' && (
+                            <span className="badge badge-amber flex items-center gap-1">
+                              <Clock className="w-3 h-3" /> In Progress
+                            </span>
+                          )}
+                          {m.status === 'Blocked' && (
+                            <span className="badge badge-rose flex items-center gap-1">
+                              <AlertTriangle className="w-3 h-3" /> Blocked
+                            </span>
+                          )}
+                          {m.status === 'Planned' && (
+                            <span className="badge badge-cyan flex items-center gap-1">
+                              Planned
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <button 
+                          onClick={() => toggleMilestoneStatus(m.id)}
+                          className="flex items-center gap-1.5 focus:outline-none cursor-pointer"
+                          title="Click to cycle status"
+                        >
+                          {m.status === 'Completed' && (
+                            <span className="badge badge-emerald flex items-center gap-1">
+                              <CheckCircle className="w-3 h-3" /> Completed
+                            </span>
+                          )}
+                          {m.status === 'In Progress' && (
+                            <span className="badge badge-amber flex items-center gap-1">
+                              <Clock className="w-3 h-3" /> In Progress
+                            </span>
+                          )}
+                          {m.status === 'Blocked' && (
+                            <span className="badge badge-rose flex items-center gap-1">
+                              <AlertTriangle className="w-3 h-3" /> Blocked
+                            </span>
+                          )}
+                          {m.status === 'Planned' && (
+                            <span className="badge badge-cyan flex items-center gap-1">
+                              Planned
+                            </span>
+                          )}
+                        </button>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-white max-w-md">
                       {m.title}
@@ -353,6 +416,7 @@ export default function TdmPlannerTab({ state, updateState }) {
               </tbody>
             </table>
           </div>
+          </HelpBubble>
 
         </div>
       )}
@@ -385,6 +449,14 @@ export default function TdmPlannerTab({ state, updateState }) {
           </div>
 
           {/* Category Breakdown */}
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Financial Governance"
+            title="Transparent Budget Burn-Down"
+            message="We split your investment across Engineering, Video Production, Paid Ads, WhatsApp Infra, and QA — tracking actual spend against allocation so there are zero surprise overruns."
+            position="top"
+            align="center"
+          >
           <div className="glass-panel p-6 space-y-4">
             <h3 className="font-heading font-bold text-white text-base">Budget Allocation by Category</h3>
             <div className="space-y-4">
@@ -412,11 +484,20 @@ export default function TdmPlannerTab({ state, updateState }) {
               })}
             </div>
           </div>
+          </HelpBubble>
         </div>
       )}
 
       {/* VIEW 3: RELEASE GOVERNANCE */}
       {activeSubTab === 'governance' && (
+        <HelpBubble
+          enabled={helpEnabled}
+          step="Quality Gates"
+          title="Stage-Gate Approvals Before Go-Live"
+          message="No product goes live on guesswork. Every major discipline — Tech, Creative, Comms, QA, and Finance — must approve its gate before the public launch blast is unlocked."
+          position="top"
+          align="center"
+        >
         <div className="glass-panel p-6 space-y-5">
           <div>
             <h3 className="font-heading font-bold text-white text-lg">Release Governance & Gate Sign-Offs</h3>
@@ -436,45 +517,52 @@ export default function TdmPlannerTab({ state, updateState }) {
                   <div className="text-xs font-bold text-white">{g.gate}</div>
                   <div className="text-[11px] text-slate-400 mt-1">Approver: {g.approver} ({g.date})</div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const currentGates = state.tdm.gates || [
-                      { id: 'g1', gate: 'Gate 1: Architecture & Technical Sign-Off', signed: true, approver: 'Technical Lead', date: '2026-10-12' },
-                      { id: 'g2', gate: 'Gate 2: Creative & Brand Compliance', signed: false, approver: 'Creative Lead', date: 'Pending' },
-                      { id: 'g3', gate: 'Gate 3: WhatsApp API Cloud Verification', signed: false, approver: 'Comms Director', date: 'Pending' },
-                      { id: 'g4', gate: 'Gate 4: Test Nexus 0-Defect QA Pass', signed: false, approver: 'QA Lead', date: 'Pending' },
-                      { id: 'g5', gate: 'Gate 5: Financial & Legal Go-Live Signoff', signed: false, approver: 'Launch Lead', date: 'Pending' }
-                    ];
-                    const updated = currentGates.map(item => {
-                      if (item.id === g.id) {
-                        const nextSigned = !item.signed;
-                        return {
-                          ...item,
-                          signed: nextSigned,
-                          date: nextSigned ? new Date().toISOString().split('T')[0] : 'Pending'
-                        };
-                      }
-                      return item;
-                    });
-                    updateState(prev => ({
-                      ...prev,
-                      tdm: { ...prev.tdm, gates: updated }
-                    }));
-                  }}
-                  className={`badge cursor-pointer transition-transform hover:scale-105 ${g.signed ? 'badge-emerald' : 'badge-amber'} text-[10px]`}
-                  title="Click to toggle sign-off status"
-                >
-                  {g.signed ? 'APPROVED ✓' : 'CLICK TO SIGN OFF'}
-                </button>
+                {viewOnly ? (
+                  <span className={`badge ${g.signed ? 'badge-emerald' : 'badge-amber'} text-[10px]`}>
+                    {g.signed ? 'APPROVED ✓' : 'PENDING'}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const currentGates = state.tdm.gates || [
+                        { id: 'g1', gate: 'Gate 1: Architecture & Technical Sign-Off', signed: true, approver: 'Technical Lead', date: '2026-10-12' },
+                        { id: 'g2', gate: 'Gate 2: Creative & Brand Compliance', signed: false, approver: 'Creative Lead', date: 'Pending' },
+                        { id: 'g3', gate: 'Gate 3: WhatsApp API Cloud Verification', signed: false, approver: 'Comms Director', date: 'Pending' },
+                        { id: 'g4', gate: 'Gate 4: Test Nexus 0-Defect QA Pass', signed: false, approver: 'QA Lead', date: 'Pending' },
+                        { id: 'g5', gate: 'Gate 5: Financial & Legal Go-Live Signoff', signed: false, approver: 'Launch Lead', date: 'Pending' }
+                      ];
+                      const updated = currentGates.map(item => {
+                        if (item.id === g.id) {
+                          const nextSigned = !item.signed;
+                          return {
+                            ...item,
+                            signed: nextSigned,
+                            date: nextSigned ? new Date().toISOString().split('T')[0] : 'Pending'
+                          };
+                        }
+                        return item;
+                      });
+                      updateState(prev => ({
+                        ...prev,
+                        tdm: { ...prev.tdm, gates: updated }
+                      }));
+                    }}
+                    className={`badge cursor-pointer transition-transform hover:scale-105 ${g.signed ? 'badge-emerald' : 'badge-amber'} text-[10px]`}
+                    title="Click to toggle sign-off status"
+                  >
+                    {g.signed ? 'APPROVED ✓' : 'CLICK TO SIGN OFF'}
+                  </button>
+                )}
               </div>
             ))}
           </div>
         </div>
+        </HelpBubble>
       )}
 
       {/* Add Milestone Modal */}
-      {showAddModal && (
+      {!viewOnly && showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="glass-panel max-w-md w-full p-6 space-y-4 border-indigo-500/40">
             <h3 className="font-heading font-bold text-white text-lg">Add New Launch Milestone</h3>

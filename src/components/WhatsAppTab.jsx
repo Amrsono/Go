@@ -17,8 +17,9 @@ import {
   ArrowRight,
   Filter
 } from 'lucide-react';
+import HelpBubble from './HelpBubble';
 
-export default function WhatsAppTab({ state, updateState, setActiveTab }) {
+export default function WhatsAppTab({ state, updateState, setActiveTab, viewOnly = false, helpEnabled = false }) {
   const [activeSubTab, setActiveSubTab] = useState('inbox'); // 'inbox', 'campaigns', 'rules'
   const [selectedConvId, setSelectedConvId] = useState(state.whatsapp.conversations[0]?.id);
   const [filterMode, setFilterMode] = useState('all'); // 'all', 'human', 'bot'
@@ -42,7 +43,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
   // Send message in current conversation (Human Takeover)
   const handleSendMessage = (e) => {
     e.preventDefault();
-    if (!replyInput.trim() || !currentConv) return;
+    if (viewOnly || !replyInput.trim() || !currentConv) return;
 
     const newMsg = {
       sender: 'human_agent',
@@ -77,7 +78,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
   // Add real new conversation
   const handleAddChat = (e) => {
     e.preventDefault();
-    if (!newChat.name || !newChat.phone) return;
+    if (viewOnly || !newChat.name || !newChat.phone) return;
 
     const createdConv = {
       id: `conv_${Date.now()}`,
@@ -108,7 +109,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
   // Add real new campaign
   const handleAddCampaign = (e) => {
     e.preventDefault();
-    if (!newCampaign.name || !newCampaign.template) return;
+    if (viewOnly || !newCampaign.name || !newCampaign.template) return;
 
     const createdCamp = {
       id: `c_${Date.now()}`,
@@ -135,6 +136,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
 
   // Trigger real WhatsApp broadcast campaign dispatch
   const handleBroadcastCampaign = (campaignId) => {
+    if (viewOnly) return;
     setIsSendingBlast(true);
     setTimeout(() => {
       setIsSendingBlast(false);
@@ -165,7 +167,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
   // Add new Auto-responder rule
   const handleAddRule = (e) => {
     e.preventDefault();
-    if (!newRule.trigger || !newRule.reply) return;
+    if (viewOnly || !newRule.trigger || !newRule.reply) return;
 
     const created = {
       id: `ar_${Date.now()}`,
@@ -197,6 +199,19 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
     <div className="space-y-6 animate-in fade-in duration-300">
       
       {/* Top Banner & Account Status */}
+      <HelpBubble
+        enabled={helpEnabled}
+        step="Phase 4 · Lead Conversion"
+        title="How We Convert Traffic Directly on WhatsApp"
+        message="When social viewers click your link or comment, we capture and nurture them in WhatsApp via official Cloud API broadcasts, 24/7 keyword bots, and a human takeover desk for high-value buyers."
+        bullets={[
+          'Automated replies for pricing, demos & launch discounts',
+          'VIP broadcast templates with delivery, read & reply tracking',
+          'Instant human handoff whenever a lead asks for support'
+        ]}
+        position="bottom"
+        align="center"
+      >
       <div className="glass-panel p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -216,14 +231,17 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
             <span className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
             <span className="text-slate-400">Number:</span>
             <span className="font-mono font-bold text-white">
-              {state.settings.keys.whatsappPhoneId ? `ID: ${state.settings.keys.whatsappPhoneId}` : (account.phoneNumber || 'Not Configured')}
+              {viewOnly
+                ? 'Official Business API'
+                : (state.settings.keys.whatsappPhoneId ? `ID: ${state.settings.keys.whatsappPhoneId}` : (account.phoneNumber || 'Not Configured'))}
             </span>
             <span className={`badge ${isConnected ? 'badge-emerald' : 'badge-amber'} text-[9px] py-0`}>
-              {isConnected ? 'API Connected' : 'Setup in Settings'}
+              {viewOnly ? 'Preview' : (isConnected ? 'API Connected' : 'Setup in Settings')}
             </span>
           </div>
         </div>
       </div>
+      </HelpBubble>
 
       {/* Sub-Tabs: Live Inbox / Campaigns / Auto-Responder Rules */}
       <div className="flex items-center gap-3 border-b border-white/10 pb-2">
@@ -274,28 +292,39 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[560px]">
           
           {/* Conversation List (4 Cols) */}
-          <div className="lg:col-span-4 glass-panel p-4 flex flex-col justify-between space-y-3">
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Live Inbox"
+            title="Smart Bot + Human Queue"
+            message="Conversations handled by the auto-responder stay tagged BOT. When a customer asks for a specialist or complex pricing, the thread automatically flags HUMAN NEEDED."
+            position="top"
+            align="left"
+            className="lg:col-span-4"
+          >
+          <div className="glass-panel p-4 flex flex-col justify-between space-y-3 h-full">
             <div>
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-bold text-white uppercase tracking-wider">Conversations</span>
                 <div className="flex items-center gap-1.5">
-                  <button 
-                    onClick={() => setShowChatModal(true)}
-                    className="btn-primary text-[10px] px-2 py-1 bg-emerald-600 hover:bg-emerald-500"
-                    title="Add Customer Contact"
-                  >
-                    <Plus className="w-3 h-3" />
-                    New Chat
-                  </button>
+                  {!viewOnly && (
+                    <button 
+                      onClick={() => setShowChatModal(true)}
+                      className="btn-primary text-[10px] px-2 py-1 bg-emerald-600 hover:bg-emerald-500"
+                      title="Add Customer Contact"
+                    >
+                      <Plus className="w-3 h-3" />
+                      New Chat
+                    </button>
+                  )}
                   <button 
                     onClick={() => setFilterMode('all')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterMode === 'all' ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-400'}`}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${filterMode === 'all' ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-400'}`}
                   >
                     All
                   </button>
                   <button 
                     onClick={() => setFilterMode('human')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${filterMode === 'human' ? 'bg-amber-500/30 text-amber-300' : 'text-slate-400'}`}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${filterMode === 'human' ? 'bg-amber-500/30 text-amber-300' : 'text-slate-400'}`}
                   >
                     Human
                   </button>
@@ -309,14 +338,20 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
                       <MessageSquare className="w-5 h-5" />
                     </div>
                     <div className="text-xs font-bold text-white">No active chats</div>
-                    <p className="text-[11px] text-slate-400">Add a real customer or lead contact to start live communication.</p>
-                    <button 
-                      onClick={() => setShowChatModal(true)}
-                      className="btn-primary text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 mx-auto"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Add Contact
-                    </button>
+                    <p className="text-[11px] text-slate-400">
+                      {viewOnly
+                        ? 'Live customer conversations appear here during launch campaigns.'
+                        : 'Add a real customer or lead contact to start live communication.'}
+                    </p>
+                    {!viewOnly && (
+                      <button 
+                        onClick={() => setShowChatModal(true)}
+                        className="btn-primary text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 mx-auto"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Contact
+                      </button>
+                    )}
                   </div>
                 ) : (
                   filteredConversations.map(conv => (
@@ -353,25 +388,41 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
               💡 Automated bot answers standard customer questions (pricing, demo, discounts). Unresolved inquiries or VIP tags escalate straight to human desk.
             </div>
           </div>
+          </HelpBubble>
 
           {/* Chat Window (8 Cols) */}
-          <div className="lg:col-span-8 glass-panel flex flex-col justify-between overflow-hidden">
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Agent Takeover Desk"
+            title="Seamless Human Support When Needed"
+            message="Our team replies directly from this shared inbox to close enterprise or VIP buyers. Sending messages is disabled in Customer View-Only mode."
+            position="top"
+            align="center"
+            className="lg:col-span-8"
+          >
+          <div className="glass-panel flex flex-col justify-between overflow-hidden h-full">
             {!currentConv ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3 min-h-[400px]">
                 <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
                   <MessageSquare className="w-7 h-7" />
                 </div>
-                <h4 className="text-base font-bold text-white">No Conversation Selected</h4>
+                <h4 className="text-base font-bold text-white">
+                  {viewOnly ? 'Customer Inbox Preview' : 'No Conversation Selected'}
+                </h4>
                 <p className="text-xs text-slate-400 max-w-sm">
-                  Click on a contact from the left list or click "New Chat" to enter a customer contact number and initiate a real conversation.
+                  {viewOnly
+                    ? 'During a live launch, every incoming WhatsApp reply appears here with automated bot responses and one-click human takeover.'
+                    : 'Click on a contact from the left list or click "New Chat" to enter a customer contact number and initiate a real conversation.'}
                 </p>
-                <button 
-                  onClick={() => setShowChatModal(true)}
-                  className="btn-primary text-xs px-4 py-2 bg-emerald-600 hover:bg-emerald-500"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Start New Chat
-                </button>
+                {!viewOnly && (
+                  <button 
+                    onClick={() => setShowChatModal(true)}
+                    className="btn-primary text-xs px-4 py-2 bg-emerald-600 hover:bg-emerald-500"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Start New Chat
+                  </button>
+                )}
               </div>
             ) : (
               <>
@@ -444,43 +495,60 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
                 </div>
 
                 {/* Reply Input Box */}
-                <form onSubmit={handleSendMessage} className="p-3 border-t border-white/10 bg-slate-900/80 flex items-center gap-2">
-                  <input 
-                    type="text" 
-                    className="glass-input text-xs" 
-                    placeholder="Type your official reply as human agent..."
-                    value={replyInput}
-                    onChange={(e) => setReplyInput(e.target.value)}
-                  />
-                  <button 
-                    type="submit" 
-                    disabled={!replyInput.trim()}
-                    className="btn-primary text-xs px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Dispatch
-                  </button>
-                </form>
+                {!viewOnly ? (
+                  <form onSubmit={handleSendMessage} className="p-3 border-t border-white/10 bg-slate-900/80 flex items-center gap-2">
+                    <input 
+                      type="text" 
+                      className="glass-input text-xs" 
+                      placeholder="Type your official reply as human agent..."
+                      value={replyInput}
+                      onChange={(e) => setReplyInput(e.target.value)}
+                    />
+                    <button 
+                      type="submit" 
+                      disabled={!replyInput.trim()}
+                      className="btn-primary text-xs px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      Dispatch
+                    </button>
+                  </form>
+                ) : (
+                  <div className="p-3 border-t border-white/10 bg-slate-900/80 text-center text-[11px] font-semibold text-slate-400">
+                    Message sending disabled in Customer View-Only Mode
+                  </div>
+                )}
               </>
             )}
 
           </div>
+          </HelpBubble>
 
         </div>
       )}
 
       {/* VIEW 2: BROADCAST CAMPAIGNS */}
       {activeSubTab === 'campaigns' && (
+        <HelpBubble
+          enabled={helpEnabled}
+          step="VIP Outreach"
+          title="Personalized Broadcast Campaigns"
+          message="We send launch invitations and early-bird offers directly to your waitlist using Meta-approved templates — tracking delivery, read rate, and reply rate live."
+          position="top"
+          align="center"
+        >
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <h4 className="font-heading font-bold text-white text-base">WhatsApp Broadcast Campaigns</h4>
-            <button 
-              onClick={() => setShowCampaignModal(true)}
-              className="btn-primary text-xs px-3 py-1.5 bg-emerald-600"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              New Campaign
-            </button>
+            {!viewOnly && (
+              <button 
+                onClick={() => setShowCampaignModal(true)}
+                className="btn-primary text-xs px-3 py-1.5 bg-emerald-600"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                New Campaign
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -493,13 +561,15 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
                 <p className="text-xs text-slate-400 max-w-md mx-auto">
                   Create a campaign to send product launch invitations or early-access discounts to your audience.
                 </p>
-                <button 
-                  onClick={() => setShowCampaignModal(true)}
-                  className="btn-primary text-xs px-4 py-2 bg-emerald-600 mx-auto"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Create First Campaign
-                </button>
+                {!viewOnly && (
+                  <button 
+                    onClick={() => setShowCampaignModal(true)}
+                    className="btn-primary text-xs px-4 py-2 bg-emerald-600 mx-auto"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Create First Campaign
+                  </button>
+                )}
               </div>
             ) : (
               campaigns.map(camp => (
@@ -534,7 +604,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
                     </div>
                   </div>
 
-                  {camp.status !== 'Completed' && (
+                  {!viewOnly && camp.status !== 'Completed' && (
                     <button
                       onClick={() => handleBroadcastCampaign(camp.id)}
                       disabled={isSendingBlast}
@@ -548,20 +618,31 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
             )}
           </div>
         </div>
+        </HelpBubble>
       )}
 
       {/* VIEW 3: AUTO-RESPONDER RULES */}
       {activeSubTab === 'rules' && (
+        <HelpBubble
+          enabled={helpEnabled}
+          step="24/7 Automation"
+          title="Keyword Triggers & Smart Escalation"
+          message="Every rule maps a customer keyword to an instant approved reply — keeping response time under 1 second while routing complex requests straight to a human agent."
+          position="top"
+          align="center"
+        >
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="font-heading font-bold text-white text-base">Configured Auto-Responder Bot Rules</h4>
-            <button 
-              onClick={() => setShowRuleModal(true)}
-              className="btn-primary text-xs px-3 py-1.5 bg-emerald-600"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Rule
-            </button>
+            {!viewOnly && (
+              <button 
+                onClick={() => setShowRuleModal(true)}
+                className="btn-primary text-xs px-3 py-1.5 bg-emerald-600"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Rule
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -587,10 +668,11 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
             ))}
           </div>
         </div>
+        </HelpBubble>
       )}
 
       {/* Add Rule Modal */}
-      {showRuleModal && (
+      {!viewOnly && showRuleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="glass-panel max-w-md w-full p-6 space-y-4 border-emerald-500/40">
             <h3 className="font-heading font-bold text-white text-lg">Add WhatsApp Auto-Responder Rule</h3>
@@ -643,7 +725,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
       )}
 
       {/* Add New Chat Modal */}
-      {showChatModal && (
+      {!viewOnly && showChatModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="glass-panel max-w-md w-full p-6 space-y-4 border-emerald-500/40">
             <h3 className="font-heading font-bold text-white text-lg">Start New Customer Chat</h3>
@@ -694,7 +776,7 @@ export default function WhatsAppTab({ state, updateState, setActiveTab }) {
       )}
 
       {/* Add New Campaign Modal */}
-      {showCampaignModal && (
+      {!viewOnly && showCampaignModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="glass-panel max-w-md w-full p-6 space-y-4 border-emerald-500/40">
             <h3 className="font-heading font-bold text-white text-lg">Create WhatsApp Broadcast Campaign</h3>

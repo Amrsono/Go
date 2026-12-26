@@ -19,8 +19,9 @@ import {
   CheckCircle2,
   Volume2
 } from 'lucide-react';
+import HelpBubble from './HelpBubble';
 
-export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
+export default function VisualsStudioTab({ state, updateState, setActiveTab, viewOnly = false, helpEnabled = false }) {
   const [activeMode, setActiveMode] = useState('text-to-video'); // 'text-to-video', 'img-to-video', 'lipsync', 'timeline'
   const [selectedVideoUrl, setSelectedVideoUrl] = useState(state.studio.selectedVideo);
   const [prompt, setPrompt] = useState(state.studio.prompt);
@@ -38,6 +39,7 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
 
   // Trigger video generation
   const handleGenerate = () => {
+    if (viewOnly) return;
     setIsRendering(true);
     setRenderProgress(15);
     
@@ -86,6 +88,7 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
   };
 
   const handleVideoUpload = (e) => {
+    if (viewOnly) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -111,6 +114,7 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
   };
 
   const sendToSocialEngine = (videoUrl) => {
+    if (viewOnly) return;
     updateState(prev => ({
       ...prev,
       social: {
@@ -125,6 +129,19 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
     <div className="space-y-6 animate-in fade-in duration-300">
       
       {/* Top Banner & 7rakni Engine Indicator */}
+      <HelpBubble
+        enabled={helpEnabled}
+        step="Phase 2 · Creative Production"
+        title="How We Produce Launch Videos & Reels"
+        message="7rakni transforms your product story into high-converting vertical reels, cinematic hardware teasers, and talking-avatar demos — ready for TikTok, Instagram, and paid campaigns."
+        bullets={[
+          'Pick aspect ratio per channel (9:16 Reels, 16:9 Web, 1:1 Feed)',
+          'Generate motion clips or import studio footage into the timeline',
+          'Approved assets flow directly into the Social Engine queue'
+        ]}
+        position="bottom"
+        align="center"
+      >
       <div className="glass-panel p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -148,6 +165,7 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
           </div>
         </div>
       </div>
+      </HelpBubble>
 
       {/* Mode Selector */}
       <div className="flex items-center gap-2 border-b border-white/10 pb-2 overflow-x-auto no-scrollbar">
@@ -179,10 +197,21 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left 5 Cols: Controls & AI Generator */}
-        <div className="lg:col-span-5 glass-panel p-6 space-y-5">
+        <HelpBubble
+          enabled={helpEnabled}
+          step="AI Creative Brief"
+          title="Prompt & Motion Controls"
+          message="Our creative team crafts precise visual prompts, locks the target aspect ratio, and tunes motion strength before rendering. Controls are locked in Customer Preview."
+          position="top"
+          align="left"
+          className="lg:col-span-5"
+        >
+        <div className="glass-panel p-6 space-y-5 h-full">
           <div>
             <h3 className="font-heading font-bold text-white text-base">Generation Controls</h3>
-            <p className="text-xs text-slate-400">Configure parameters for the 7rakni neural renderer</p>
+            <p className="text-xs text-slate-400">
+              {viewOnly ? 'Locked in View-Only mode — showing sample creative brief' : 'Configure parameters for the 7rakni neural renderer'}
+            </p>
           </div>
 
           {/* Aspect Ratio Selector */}
@@ -197,12 +226,13 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
                 <button
                   key={ar.id}
                   type="button"
-                  onClick={() => setAspectRatio(ar.id)}
+                  disabled={viewOnly}
+                  onClick={() => !viewOnly && setAspectRatio(ar.id)}
                   className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all text-center ${
                     aspectRatio === ar.id 
                       ? 'border-purple-500 bg-purple-500/20 text-white shadow-sm'
                       : 'border-white/10 bg-slate-900/60 text-slate-400 hover:text-white'
-                  }`}
+                  } ${viewOnly ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
                 >
                   {ar.label}
                 </button>
@@ -214,14 +244,18 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs text-slate-400 font-semibold">Launch Style Presets</label>
-              <span className="text-[10px] text-purple-400 font-medium">Click to load</span>
+              {!viewOnly && <span className="text-[10px] text-purple-400 font-medium">Click to load</span>}
             </div>
             <div className="grid grid-cols-2 gap-2">
               {presets.map((preset, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setPrompt(preset.prompt)}
-                  className="p-2.5 rounded-xl bg-slate-900/80 hover:bg-white/5 border border-white/5 text-left transition-colors"
+                  type="button"
+                  disabled={viewOnly}
+                  onClick={() => !viewOnly && setPrompt(preset.prompt)}
+                  className={`p-2.5 rounded-xl bg-slate-900/80 border border-white/5 text-left transition-colors ${
+                    viewOnly ? 'opacity-75 cursor-not-allowed' : 'hover:bg-white/5 cursor-pointer'
+                  }`}
                 >
                   <div className="text-[11px] font-bold text-white truncate">{preset.name}</div>
                   <div className="text-[10px] text-slate-400 truncate mt-0.5">{preset.prompt.slice(0, 35)}...</div>
@@ -235,10 +269,11 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
             <label className="text-xs text-slate-400 block mb-1.5 font-semibold">Neural Video Prompt</label>
             <textarea
               rows="4"
-              className="glass-input text-xs resize-none"
+              disabled={viewOnly}
+              className={`glass-input text-xs resize-none ${viewOnly ? 'opacity-75 cursor-not-allowed' : ''}`}
               placeholder="Describe the product launch video in high detail..."
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => !viewOnly && setPrompt(e.target.value)}
             ></textarea>
           </div>
 
@@ -253,36 +288,52 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
               min="0.1" 
               max="1.0" 
               step="0.05"
+              disabled={viewOnly}
               value={motionStrength}
-              onChange={(e) => setMotionStrength(parseFloat(e.target.value))}
-              className="w-full accent-purple-500 cursor-pointer"
+              onChange={(e) => !viewOnly && setMotionStrength(parseFloat(e.target.value))}
+              className={`w-full accent-purple-500 ${viewOnly ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
             />
           </div>
 
           {/* Render Action Button */}
-          <button
-            onClick={handleGenerate}
-            disabled={isRendering || !prompt}
-            className="w-full btn-primary bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 py-3 text-sm font-bold shadow-lg shadow-purple-600/30"
-          >
-            {isRendering ? (
-              <span className="flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                Rendering on 7rakni GPU ({renderProgress}%)...
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-300" />
-                Render Neural Video ({aspectRatio})
-              </span>
-            )}
-          </button>
+          {!viewOnly ? (
+            <button
+              onClick={handleGenerate}
+              disabled={isRendering || !prompt}
+              className="w-full btn-primary bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 py-3 text-sm font-bold shadow-lg shadow-purple-600/30"
+            >
+              {isRendering ? (
+                <span className="flex items-center gap-2">
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Rendering on 7rakni GPU ({renderProgress}%)...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  Render Neural Video ({aspectRatio})
+                </span>
+              )}
+            </button>
+          ) : (
+            <div className="w-full py-2.5 px-3 rounded-xl bg-slate-900/80 border border-white/10 text-center text-[11px] font-semibold text-slate-400">
+              Rendering disabled in Customer View-Only Mode
+            </div>
+          )}
         </div>
+        </HelpBubble>
 
         {/* Right 7 Cols: Live Video Player & Timeline Preview */}
         <div className="lg:col-span-7 space-y-6">
           
           {/* Main Video Viewport */}
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Quality Review"
+            title="Live Video Monitor & Handoff"
+            message="Every generated reel is reviewed right here before delivery. Once approved, we push it directly into the Social Engine for captioning and scheduling."
+            position="top"
+            align="center"
+          >
           <div className="glass-panel p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -290,25 +341,27 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
                 <p className="text-xs text-slate-400">Real-time preview rendered with local sample assets</p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <a 
-                  href={selectedVideoUrl}
-                  download="7rakni_launch_reel.mp4"
-                  className="btn-secondary text-xs px-2.5 py-1.5"
-                  title="Download MP4"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Save
-                </a>
-                <button
-                  onClick={() => sendToSocialEngine(selectedVideoUrl)}
-                  className="btn-primary text-xs px-3 py-1.5 bg-gradient-to-r from-pink-600 to-rose-600"
-                  title="Forward to Social Engine for TikTok / Instagram Scheduling"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  Push to Social Engine
-                </button>
-              </div>
+              {!viewOnly && (
+                <div className="flex items-center gap-2">
+                  <a 
+                    href={selectedVideoUrl}
+                    download="7rakni_launch_reel.mp4"
+                    className="btn-secondary text-xs px-2.5 py-1.5"
+                    title="Download MP4"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Save
+                  </a>
+                  <button
+                    onClick={() => sendToSocialEngine(selectedVideoUrl)}
+                    className="btn-primary text-xs px-3 py-1.5 bg-gradient-to-r from-pink-600 to-rose-600"
+                    title="Forward to Social Engine for TikTok / Instagram Scheduling"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    Push to Social Engine
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Video Player Box */}
@@ -326,8 +379,17 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
               </div>
             </div>
           </div>
+          </HelpBubble>
 
           {/* Timeline Multi-Clip Track Editor */}
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Post-Production"
+            title="Hook · Feature · CTA Assembly"
+            message="We structure every 15-second launch reel around a proven 3-part formula: an attention-grabbing Hook, clear Feature showcase, and direct Call-to-Action layered with narration and music."
+            position="top"
+            align="center"
+          >
           <div className="glass-panel p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
@@ -366,21 +428,32 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
               </div>
             </div>
           </div>
+          </HelpBubble>
 
           {/* Video Gallery Grid */}
+          <HelpBubble
+            enabled={helpEnabled}
+            step="Asset Library"
+            title="Click Any Clip to Watch It"
+            message="All approved teasers and hardware demos are stored in one library. Click any thumbnail to play it in the monitor above."
+            position="top"
+            align="center"
+          >
           <div className="glass-panel p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h5 className="font-heading font-bold text-white text-sm">Media Assets Library ({state.studio.videos.length})</h5>
-              <label className="btn-secondary text-xs px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5 text-purple-300 hover:text-white">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Import Video</span>
-                <input 
-                  type="file" 
-                  accept="video/*" 
-                  onChange={handleVideoUpload} 
-                  className="hidden" 
-                />
-              </label>
+              {!viewOnly && (
+                <label className="btn-secondary text-xs px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5 text-purple-300 hover:text-white">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Import Video</span>
+                  <input 
+                    type="file" 
+                    accept="video/*" 
+                    onChange={handleVideoUpload} 
+                    className="hidden" 
+                  />
+                </label>
+              )}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {state.studio.videos.map((vid) => (
@@ -408,6 +481,7 @@ export default function VisualsStudioTab({ state, updateState, setActiveTab }) {
               ))}
             </div>
           </div>
+          </HelpBubble>
 
         </div>
 

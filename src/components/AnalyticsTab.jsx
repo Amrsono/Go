@@ -18,8 +18,9 @@ import {
   Kanban,
   CheckCircle2
 } from 'lucide-react';
+import HelpBubble from './HelpBubble';
 
-export default function AnalyticsTab({ state }) {
+export default function AnalyticsTab({ state, viewOnly = false, helpEnabled = false }) {
   const [timeRange, setTimeRange] = useState('7d');
 
   // Compute real dynamic metrics from live store state
@@ -83,6 +84,14 @@ export default function AnalyticsTab({ state }) {
     <div className="space-y-6 animate-in fade-in duration-300">
       
       {/* Top Banner & Telemetry Status */}
+      <HelpBubble
+        enabled={helpEnabled}
+        step="Executive Intelligence"
+        title="Unified Reporting Across Every Channel"
+        message="Rather than pulling separate spreadsheets from TikTok, Instagram, WhatsApp, and finance tools, we aggregate real launch metrics into one executive scorecard."
+        position="bottom"
+        align="center"
+      >
       <div className="glass-panel p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -113,8 +122,17 @@ export default function AnalyticsTab({ state }) {
           ))}
         </div>
       </div>
+      </HelpBubble>
 
       {/* Primary Real KPI Ribbon */}
+      <HelpBubble
+        enabled={helpEnabled}
+        step="Core KPIs"
+        title="Live Performance Indicators"
+        message="These four pillars track the exact health of your launch: social reach pipeline, bot efficiency, financial discipline, and technical stability."
+        position="top"
+        align="center"
+      >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* Card 1: Social Engine Distribution */}
@@ -175,8 +193,17 @@ export default function AnalyticsTab({ state }) {
         </div>
 
       </div>
+      </HelpBubble>
 
       {/* Cross-Channel Performance Grid */}
+      <HelpBubble
+        enabled={helpEnabled}
+        step="Channel Attribution"
+        title="Where Demand Comes From"
+        message="We break down deliverables and execution status per channel so you can quickly see which platform carries the strongest momentum."
+        position="top"
+        align="center"
+      >
       <div className="glass-panel p-6 space-y-4">
         <h3 className="font-heading font-bold text-white text-base">Channel Attribution & Real Pipeline Breakdown</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -205,8 +232,17 @@ export default function AnalyticsTab({ state }) {
           ))}
         </div>
       </div>
+      </HelpBubble>
 
       {/* End-to-End Real Launch Pipeline Funnel */}
+      <HelpBubble
+        enabled={helpEnabled}
+        step="Zero-to-Hero Progress"
+        title="Full-Lifecycle Completion Tracker"
+        message="Track the entire journey from Phase 1 planning gates through final QA sign-off in one view — confirming every stage is ready before scale-up."
+        position="top"
+        align="center"
+      >
       <div className="glass-panel p-6 space-y-4">
         <h3 className="font-heading font-bold text-white text-base">End-to-End Launch Execution Progress</h3>
         
@@ -258,6 +294,7 @@ export default function AnalyticsTab({ state }) {
           ))}
         </div>
       </div>
+      </HelpBubble>
 
     </div>
   );

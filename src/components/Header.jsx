@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Rocket, ShieldCheck, Clock, Sparkles, Volume2, VolumeX, CheckCircle, Flame } from 'lucide-react';
+import { Rocket, ShieldCheck, Clock, Sparkles, Volume2, VolumeX, CheckCircle, Flame, LogOut, Eye } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-export default function Header({ state, updateState, activeTab, setActiveTab }) {
+export default function Header({ state, updateState, activeTab, setActiveTab, authSession, viewOnly = false, onLogout }) {
   const calculateTimeLeft = () => {
     if (!state.product.launchDate) {
       return { days: 0, hours: 0, minutes: 0, seconds: 0, isLive: false };
@@ -124,21 +124,46 @@ export default function Header({ state, updateState, activeTab, setActiveTab }) 
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2.5">
-          <button 
-            onClick={() => setSoundOn(!soundOn)}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-colors"
-            title={soundOn ? 'Sound FX Enabled' : 'Sound FX Muted'}
-          >
-            {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
-          </button>
+          {viewOnly ? (
+            <span className="badge badge-cyan flex items-center gap-1.5 px-3 py-1.5">
+              <Eye className="w-3.5 h-3.5" />
+              <span>Customer View</span>
+            </span>
+          ) : (
+            <>
+              <span className="hidden lg:inline-flex badge badge-violet items-center gap-1 px-2.5 py-1">
+                <ShieldCheck className="w-3 h-3" />
+                <span>{authSession?.username || 'Admin'}</span>
+              </span>
 
-          <button 
-            onClick={triggerLaunchCelebration}
-            className="btn-primary text-xs px-3.5 py-2"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>Launch Blast</span>
-          </button>
+              <button 
+                onClick={() => setSoundOn(!soundOn)}
+                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-colors"
+                title={soundOn ? 'Sound FX Enabled' : 'Sound FX Muted'}
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
+              </button>
+
+              <button 
+                onClick={triggerLaunchCelebration}
+                className="btn-primary text-xs px-3.5 py-2"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>Launch Blast</span>
+              </button>
+            </>
+          )}
+
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              className="btn-secondary text-xs px-3 py-2"
+              title={viewOnly ? 'Exit preview and return to login' : 'Sign out'}
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{viewOnly ? 'Exit View' : 'Logout'}</span>
+            </button>
+          )}
         </div>
 
       </div>

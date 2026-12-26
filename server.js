@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -22,6 +23,50 @@ app.get('/api/health', (req, res) => {
     system: 'GO Launch Operating System',
     timestamp: new Date().toISOString(),
     modules: ['TDM', '7rakni', 'NicheContent', 'WhatsAppCRM', 'TestNexus']
+  });
+});
+
+// Admin Authentication Endpoint
+app.post('/api/auth/login', (req, res) => {
+  const { username, password } = req.body || {};
+
+  if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please enter both username and password.'
+    });
+  }
+
+  const sha256 = (value) => crypto.createHash('sha256').update(String(value), 'utf8').digest();
+  const safeEqual = (a, b) => crypto.timingSafeEqual(sha256(a), sha256(b));
+
+  const expectedUsername = process.env.ADMIN_USERNAME || 'Admin';
+  const expectedPassword = process.env.ADMIN_PASSWORD || 'Password@27';
+
+  const userOk = safeEqual(username.trim().toLowerCase(), expectedUsername.trim().toLowerCase());
+  const passOk = safeEqual(password, expectedPassword);
+
+  if (!userOk || !passOk) {
+    return res.status(401).json({
+      success: false,
+      error: 'Invalid username or password. Please try again.'
+    });
+  }
+
+  const issuedAt = new Date().toISOString();
+  const sessionSecret = process.env.SESSION_SECRET || 'go-launch-os-session-key';
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const signature = crypto
+    .createHmac('sha256', sessionSecret)
+    .update(`${expectedUsername}:admin:${issuedAt}:${nonce}`)
+    .digest('hex');
+
+  return res.status(200).json({
+    success: true,
+    role: 'admin',
+    username: expectedUsername,
+    issuedAt,
+    token: `${nonce}.${signature}`
   });
 });
 
